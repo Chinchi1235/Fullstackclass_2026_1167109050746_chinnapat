@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>เพิ่มสินค้าใหม่</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+  <nav class="bg-white shadow-sm mb-6">
+    <div class="max-w-5xl mx-auto px-6 py-4 flex justify-between items-center">
+      <a href="index.html" class="text-xl font-bold text-blue-600">MyShop</a>
+      <div class="flex gap-4 items-center text-sm font-medium">
+        <a href="index.html" class="text-gray-600 hover:text-blue-600">สินค้าทั้งหมด</a>
+        <a href="add-product.html" class="text-blue-600">+ เพิ่มสินค้า</a>
+        <a href="cart.html" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700">
+          ตะกร้า (<span id="navCartCount">0</span>)
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-lg mx-auto px-6 pb-10">
+    <div class="bg-white p-6 rounded-xl shadow-sm">
+      <h1 class="text-2xl font-bold mb-6">เพิ่มสินค้าใหม่</h1>
+
+      <form id="addProductForm" class="space-y-4">
+        <div>
+          <label class="block text-sm font-medium mb-1">ชื่อสินค้า</label>
+          <input type="text" id="productName" placeholder="เช่น เสื้อเชิ้ตสีขาว" required
+            class="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1">ประเภทสินค้า</label>
+          <select id="productCategory" required
+            class="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="">เลือกประเภท</option>
+            <option value="เสื้อผ้า">เสื้อผ้า</option>
+            <option value="รองเท้า">รองเท้า</option>
+            <option value="กระเป๋า">กระเป๋า</option>
+            <option value="อุปกรณ์เสริม">อุปกรณ์เสริม</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1">ราคา (บาท)</label>
+          <input type="number" id="productPrice" placeholder="0.00" min="0" step="0.01" required
+            class="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1">รูปภาพสินค้า (อัปโหลดไฟล์ — ระบบย่อให้ไม่เกิน 600px อัตโนมัติ)</label>
+          <input type="file" id="productImageFile" accept="image/*"
+            class="w-full border rounded-lg px-3 py-2 text-sm file:mr-3 file:py-1 file:px-3 file:rounded-md file:border-0 file:bg-blue-50 file:text-blue-700 hover:file:bg-blue-100">
+        </div>
+
+        <div>
+          <label class="block text-sm font-medium mb-1">หรือวางลิงก์รูปภาพ (URL)</label>
+          <input type="url" id="productImageUrl" placeholder="https://example.com/product.jpg"
+            class="w-full border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+        </div>
+
+        <div class="border rounded-lg p-3 bg-gray-50 flex items-center gap-4">
+          <img id="imagePreview" src="" alt="ตัวอย่างรูปสินค้า" class="w-20 h-20 object-cover rounded-lg bg-white border">
+          <p class="text-xs text-gray-500">ตัวอย่างรูปก่อนบันทึก (หากไม่ระบุ ระบบจะใช้รูปเริ่มต้น)</p>
+        </div>
+
+        <button type="submit"
+          class="w-full bg-blue-600 text-white font-medium py-2.5 rounded-lg hover:bg-blue-700 transition">
+          บันทึกสินค้า
+        </button>
+      </form>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const fileInput = document.getElementById("productImageFile");
+    const urlInput = document.getElementById("productImageUrl");
+    const previewEl = document.getElementById("imagePreview");
+    let compressedDataUrl = "";
+
+    previewEl.src = FALLBACK_IMAGE;
+
+    fileInput.addEventListener("change", async () => {
+      const file = fileInput.files[0];
+      if (!file) {
+        compressedDataUrl = "";
+        previewEl.src = urlInput.value.trim() || FALLBACK_IMAGE;
+        return;
+      }
+
+      try {
+        compressedDataUrl = await compressImageFile(file, 600, 0.78);
+        previewEl.src = compressedDataUrl;
+      } catch {
+        alert("ไม่สามารถประมวลผลไฟล์รูปภาพนี้ได้");
+        compressedDataUrl = "";
+      }
+    });
+
+    urlInput.addEventListener("input", () => {
+      if (!compressedDataUrl) {
+        previewEl.src = urlInput.value.trim() || FALLBACK_IMAGE;
+      }
+    });
+
+    document.getElementById("addProductForm").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = document.getElementById("productName").value.trim();
+      const category = document.getElementById("productCategory").value;
+      const price = parseFloat(document.getElementById("productPrice").value);
+      const url = urlInput.value.trim();
+      const image = compressedDataUrl || url || FALLBACK_IMAGE;
+
+      if (!name || !category || isNaN(price) || price < 0) return;
+
+      const products = getProducts();
+      products.push({ id: Date.now(), name, category, price, image });
+      if (!saveProducts(products)) return;
+
+      alert("เพิ่มสินค้าเรียบร้อยแล้ว!");
+      window.location.href = "index.html";
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>รายการสินค้า</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 text-gray-800">
+
+  <nav class="bg-white shadow-sm mb-6">
+    <div class="max-w-5xl mx-auto px-6 py-4 flex justify-between items-center">
+      <a href="index.html" class="text-xl font-bold text-blue-600">MyShop</a>
+      <div class="flex gap-4 items-center text-sm font-medium">
+        <a href="index.html" class="text-blue-600">สินค้าทั้งหมด</a>
+        <a href="add-product.html" class="text-gray-600 hover:text-blue-600">+ เพิ่มสินค้า</a>
+        <a href="cart.html" class="bg-blue-600 text-white px-3 py-1.5 rounded-lg hover:bg-blue-700">
+          ตะกร้า (<span id="navCartCount">0</span>)
+        </a>
+      </div>
+    </div>
+  </nav>
+
+  <main class="max-w-5xl mx-auto px-6 pb-10">
+    <div class="bg-white p-6 rounded-xl shadow-sm">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+        <div>
+          <h1 class="text-2xl font-bold">รายการสินค้า</h1>
+          <p id="productCountText" class="text-xs text-gray-500 mt-1"></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <label for="categoryFilter" class="text-sm font-medium text-gray-600">กรองตามประเภท:</label>
+          <select id="categoryFilter" class="border rounded-lg px-3 py-1.5 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <option value="all">ทั้งหมด</option>
+            <option value="เสื้อผ้า">เสื้อผ้า</option>
+            <option value="รองเท้า">รองเท้า</option>
+            <option value="กระเป๋า">กระเป๋า</option>
+            <option value="อุปกรณ์เสริม">อุปกรณ์เสริม</option>
+          </select>
+          <button id="resetBtn" type="button"
+            class="border border-gray-300 text-gray-600 text-sm px-3 py-1.5 rounded-lg hover:bg-gray-50 transition">
+            รีเซ็ต 12 รายการ
+          </button>
+        </div>
+      </div>
+
+      <div id="productList" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4"></div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+  <script>
+    const productListEl = document.getElementById("productList");
+    const categoryFilterEl = document.getElementById("categoryFilter");
+    const productCountTextEl = document.getElementById("productCountText");
+    const resetBtn = document.getElementById("resetBtn");
+
+    function renderProducts() {
+      const products = getProducts();
+      const selectedCategory = categoryFilterEl.value;
+      const filtered = selectedCategory === "all"
+        ? products
+        : products.filter(p => p.category === selectedCategory);
+
+      productCountTextEl.textContent = `แสดง ${filtered.length} จาก ${products.length} รายการ`;
+      productListEl.innerHTML = "";
+
+      if (filtered.length === 0) {
+        productListEl.innerHTML = `<p class="text-gray-400 col-span-full text-center py-8">ไม่พบสินค้าในหมวดหมู่นี้</p>`;
+        return;
+      }
+
+      filtered.forEach(product => {
+        const imgSrc = getProductImage(product);
+        const card = document.createElement("div");
+        card.className = "border rounded-xl overflow-hidden flex flex-col justify-between hover:shadow-md transition bg-white";
+        card.innerHTML = `
+          <div>
+            <img src="${imgSrc}" alt="${product.name}"
+              onerror="this.onerror=null;this.src='${FALLBACK_IMAGE}';"
+              class="w-full aspect-square object-cover bg-gray-100">
+            <div class="p-4">
+              <span class="inline-block text-xs bg-gray-100 text-gray-600 px-2 py-0.5 rounded mb-2">${product.category}</span>
+              <h3 class="font-semibold text-base">${product.name}</h3>
+              <p class="text-blue-600 font-bold mt-1">฿${Number(product.price).toLocaleString("th-TH", { minimumFractionDigits: 2 })}</p>
+            </div>
+          </div>
+          <div class="px-4 pb-4">
+            <button onclick="addToCart(${product.id})"
+              class="w-full bg-green-600 text-white text-sm font-medium py-2 rounded-lg hover:bg-green-700 transition">
+              Add to cart
+            </button>
+          </div>
+        `;
+        productListEl.appendChild(card);
+      });
+    }
+
+    resetBtn.addEventListener("click", () => {
+      if (!confirm("ต้องการรีเซ็ตสินค้ากลับเป็น 12 รายการเริ่มต้นใช่หรือไม่?")) return;
+      resetProductsToDefault();
+      categoryFilterEl.value = "all";
+      renderProducts();
+    });
+
+    categoryFilterEl.addEventListener("change", renderProducts);
+    renderProducts();
+  </script>
+</body>
+</html>
